@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSearchParams } from 'react-router-dom';
 import { testKeycloakConnection } from '../utils/keycloakTest';
+import axios from 'axios';
+import keycloak from "../keycloak";
 
 const Home = () => {
   const { isAuthenticated, user, login } = useAuth();
@@ -9,6 +11,7 @@ const Home = () => {
   const [authMessage, setAuthMessage] = useState('');
   const [messageType, setMessageType] = useState('error');
   const [connectionTest, setConnectionTest] = useState(null);
+  const [backendData, setBackendData] = useState('');
 
   useEffect(() => {
     const authStatus = searchParams.get('auth');
@@ -29,6 +32,17 @@ const Home = () => {
     setConnectionTest({ testing: true });
     const result = await testKeycloakConnection();
     setConnectionTest(result);
+  };
+
+ const fetchBackendData = async()  =>{
+    try {
+      const response = await axios.get('http://localhost:8080/secure-rest/api/protected', { headers: { 'Authorization': ' Bearer ' + keycloak.token } });
+      console.log(response.data);
+      setBackendData(response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching data:', error);
+    }
   };
 
   return (
@@ -58,8 +72,21 @@ const Home = () => {
                   <li><strong>Realm:</strong> {user?.iss?.split('/').pop()}</li>
                 </ul>
               </div>
+                <div className="button-group">
+                    <button onClick={fetchBackendData} className="test-button">
+                        Access REST API
+                    </button>
+                </div>
+                <div className="user-details">
+                    <h3>REST API Response:</h3>
+                    <ul>
+                        <li><strong>JTI:</strong> {backendData.jti}</li>
+                    </ul>
+                </div>
             </div>
+
           </div>
+
         ) : (
           <div className="unauthenticated-content">
             <div className="intro-card">
